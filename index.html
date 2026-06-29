@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="スコア記録">
+<title>ニューロン神戸校 スコア記録</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:#fff8f2;font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;color:#3d2612;min-height:100vh;padding-bottom:40px;}
+
+/* ヘッダー */
+.header{background:linear-gradient(135deg,#e8834a,#f5a97a);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px #e8834a33;position:sticky;top:0;z-index:50;}
+.header-title{color:#fff;}
+.header-sub{font-size:10px;letter-spacing:3px;opacity:.7;margin-bottom:2px;}
+.header-main{font-size:20px;font-weight:700;}
+.btn-gear{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);border-radius:7px;color:#fff;padding:6px 12px;font-size:13px;cursor:pointer;}
+
+/* GAS設定 */
+.gas-panel{background:#fff0e4;border-bottom:1px solid #f0cba8;padding:14px 16px;display:none;}
+.gas-panel.open{display:block;}
+.gas-row{display:flex;gap:8px;margin-top:6px;}
+.gas-input{flex:1;background:#fff;border:1px solid #f0cba8;border-radius:7px;padding:8px 10px;color:#3d2612;font-size:13px;}
+.gas-save{background:#e8834a;border:none;border-radius:7px;color:#fff;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px;}
+.gas-ok{font-size:11px;color:#5a9a6a;margin-top:5px;}
+
+/* メイン */
+.main{padding:14px 16px;max-width:600px;margin:0 auto;}
+
+/* まとめスキャン */
+.scan-box{background:#fff;border:1.5px solid #e8834a66;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 2px 10px #e8834a12;}
+.scan-title{font-weight:700;font-size:14px;color:#c4622a;margin-bottom:4px;}
+.scan-desc{font-size:12px;color:#8a6040;margin-bottom:10px;}
+.btn-scan-main{width:100%;padding:12px;border-radius:9px;border:1.5px solid #e8834a;background:#fff;color:#c4622a;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-scan-main:disabled{background:#fff0e4;color:#8a6040;cursor:not-allowed;}
+.scan-msg{font-size:12px;color:#5a9a6a;font-weight:600;margin-top:8px;}
+
+/* 飛び入り */
+.walkin-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+.walkin-label{font-size:12px;color:#c4622a;font-weight:700;white-space:nowrap;}
+.walkin-input{flex:1;background:#fff;border:1px solid #f0cba8;border-radius:7px;padding:8px 10px;color:#3d2612;font-size:13px;}
+.btn-walkin-add{background:#e8834a;border:none;border-radius:7px;color:#fff;padding:8px 14px;font-weight:700;cursor:pointer;white-space:nowrap;font-size:13px;}
+.walkin-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.walkin-tag{background:#fff0e0;border:1px solid #f5a97a;border-radius:20px;padding:4px 10px;font-size:12px;color:#c4622a;display:flex;align-items:center;gap:4px;}
+.walkin-tag button{background:none;border:none;color:#f5a97a;font-size:14px;cursor:pointer;padding:0;line-height:1;}
+
+/* 日付・時間 */
+.date-row{display:flex;gap:10px;margin-bottom:16px;}
+.date-col{flex:1;}
+.field-label{font-size:11px;color:#8a6040;display:block;margin-bottom:4px;}
+.field-input{width:100%;background:#fff;border:1px solid #f0cba8;border-radius:8px;padding:9px 10px;color:#3d2612;font-size:14px;}
+.field-select{width:100%;background:#fff;border:1px solid #f0cba8;border-radius:8px;padding:9px 10px;color:#3d2612;font-size:14px;appearance:none;-webkit-appearance:none;}
+
+/* 卓カード */
+.table-card{margin-bottom:14px;background:#fff;border:1.5px solid #f0cba8;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px #e8834a10;}
+.table-card.has-scores{border-color:#e8834a;}
+.table-card.skipped{background:#f5f0eb;border-color:#e0d4c8;}
+.table-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#fff0e4;border-bottom:1px solid #fae0c8;}
+.table-card.has-scores .table-head{background:#e8834a18;}
+.table-card.skipped .table-head{background:#ede8e2;border-bottom:none;}
+.table-name{font-weight:700;font-size:15px;color:#c4622a;}
+.table-card.skipped .table-name{color:#c8b8a8;}
+.badge-done{font-size:11px;background:#e8834a;color:#fff;border-radius:10px;padding:1px 8px;margin-left:8px;}
+.btn-toggle{border:1px solid #e8834a66;border-radius:20px;padding:4px 14px;color:#c4622a;font-size:12px;cursor:pointer;font-weight:600;background:#e8834a22;}
+.table-card.skipped .btn-toggle{background:#e0d4c8;border-color:#c8b8a8;color:#c8b8a8;}
+.table-body{padding:12px 14px;}
+
+/* 個別撮影 */
+.btn-scan-single{width:100%;padding:10px;border-radius:9px;border:1px dashed #f0cba8;background:#fff;color:#8a6040;font-size:13px;cursor:pointer;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:6px;}
+.scan-preview{margin-bottom:10px;border-radius:8px;overflow:hidden;max-height:70px;display:flex;justify-content:center;background:#fff0e4;}
+.scan-preview img{max-height:70px;object-fit:contain;}
+
+/* 4席グリッド */
+.seats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.seat-card{background:#fff8f2;border-radius:9px;padding:10px;border:1px solid #fae0c8;}
+.seat-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.seat-label{font-size:11px;font-weight:700;color:#e8834a;}
+.seat-rank{font-size:12px;font-weight:700;}
+.btn-name{width:100%;background:#fff;border:1.5px solid #f0cba8;border-radius:7px;padding:8px 8px;color:#8a6040;font-size:13px;cursor:pointer;text-align:left;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.btn-name.selected{border-color:#e8834a;color:#3d2612;font-weight:600;}
+.score-input{width:100%;background:#fff;border:1.5px solid #f0cba8;border-radius:7px;padding:8px 8px;color:#3d2612;font-size:14px;text-align:center;}
+.score-input.filled{border-color:#e8834a;font-weight:700;}
+.total-check{font-size:12px;text-align:right;margin-top:8px;}
+.total-ok{color:#5a9a6a;}
+.total-ng{color:#c04040;}
+
+/* 送信 */
+.btn-submit{width:100%;padding:15px;border-radius:10px;border:none;background:#e8ddd4;color:#c8b8a8;font-weight:700;font-size:16px;cursor:not-allowed;letter-spacing:1px;margin-bottom:8px;}
+.btn-submit.ready{background:linear-gradient(135deg,#e8834a,#f5a97a);color:#fff;cursor:pointer;box-shadow:0 4px 16px #e8834a44;}
+.result-ok{background:#edf7ef;border:1px solid #5a9a6a;border-radius:8px;padding:12px 14px;color:#5a9a6a;font-size:14px;margin-bottom:8px;}
+.result-err{background:#fdf0f0;border:1px solid #c04040;border-radius:8px;padding:12px 14px;color:#c04040;font-size:14px;margin-bottom:8px;}
+
+/* 履歴 */
+.history-title{font-size:12px;color:#8a6040;text-align:center;margin-bottom:10px;letter-spacing:2px;}
+.history-card{background:#fff;border:1px solid #fae0c8;border-radius:10px;padding:12px 14px;margin-bottom:8px;}
+.history-date{font-size:11px;color:#e8834a;margin-bottom:8px;font-weight:600;}
+.history-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.history-table{background:#fff8f2;border-radius:7px;padding:8px 10px;}
+.history-table-name{font-size:10px;color:#8a6040;margin-bottom:4px;}
+.history-row{display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;}
+
+/* 名前ピッカー */
+.picker-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:flex;align-items:flex-end;display:none;}
+.picker-overlay.open{display:flex;}
+.picker-sheet{background:#fff;border-radius:18px 18px 0 0;width:100%;max-height:75vh;display:flex;flex-direction:column;}
+.picker-head{padding:16px 16px 10px;border-bottom:1px solid #fae0c8;}
+.picker-head-title{font-weight:700;font-size:15px;color:#c4622a;margin-bottom:10px;}
+.search-wrap{position:relative;}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:16px;color:#8a6040;}
+.search-input{width:100%;background:#fff0e4;border:1.5px solid #f0cba8;border-radius:9px;padding:10px 12px 10px 34px;color:#3d2612;font-size:15px;}
+.search-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#c8b8a8;font-size:18px;cursor:pointer;padding:0;display:none;}
+.picker-count{font-size:11px;color:#8a6040;margin-top:6px;}
+.picker-list{overflow-y:auto;flex:1;padding:10px 16px;}
+.picker-section-label{font-size:11px;color:#e8834a;font-weight:700;margin-bottom:6px;margin-top:2px;}
+.name-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;}
+.btn-member{background:#fff0e4;border:1px solid #f0cba8;border-radius:8px;padding:10px 4px;color:#3d2612;font-size:13px;font-weight:600;cursor:pointer;text-align:center;}
+.btn-member.walkin{background:#fff0e0;border-color:#f5a97a;color:#c4622a;}
+.picker-empty{text-align:center;padding:30px 0;color:#c8b8a8;font-size:14px;}
+.picker-footer{padding:10px 16px 24px;}
+.btn-close{width:100%;background:#fff8f2;border:1px solid #f0cba8;border-radius:8px;padding:11px;color:#8a6040;font-size:14px;cursor:pointer;}
+
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.spinning{display:inline-block;animation:spin 1s linear infinite;}
+</style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<div class="header">
+  <div class="header-title">
+    <div class="header-sub">NEURON 神戸校</div>
+    <div class="header-main">スコア記録</div>
+  </div>
+  <button class="btn-gear" onclick="toggleGas()">⚙ GAS設定</button>
+</div>
+
+<!-- GAS設定パネル -->
+<div class="gas-panel" id="gasPanel">
+  <div style="font-size:11px;color:#c4622a;font-weight:600;">GAS WebアプリURL</div>
+  <div class="gas-row">
+    <input class="gas-input" id="gasInput" placeholder="https://script.google.com/macros/s/...">
+    <button class="gas-save" onclick="saveGas()">保存</button>
+  </div>
+  <div class="gas-ok" id="gasOk" style="display:none;">✓ 設定済み</div>
+</div>
+
+<div class="main">
+
+  <!-- まとめスキャン -->
+  <div class="scan-box">
+    <div class="scan-title">📂 まとめてスキャン</div>
+    <div class="scan-desc">カメラロールから複数枚選択 → ①②③④を自動認識して各卓にセット</div>
+    <input type="file" id="autoFileInput" accept="image/*" multiple style="display:none" onchange="handleAutoScan(this.files)">
+    <button class="btn-scan-main" id="btnAutoScan" onclick="document.getElementById('autoFileInput').click()">
+      📂 写真を選択（複数可）
+    </button>
+    <div class="scan-msg" id="scanMsg"></div>
+  </div>
+
+  <!-- 飛び入り -->
+  <div class="walkin-row">
+    <span class="walkin-label">✋ 飛び入り</span>
+    <input class="walkin-input" id="walkinInput" placeholder="名前を入力" onkeydown="if(event.key==='Enter')addWalkIn()">
+    <button class="btn-walkin-add" onclick="addWalkIn()">追加</button>
+  </div>
+  <div class="walkin-tags" id="walkinTags"></div>
+
+  <!-- 日付・時間帯 -->
+  <div class="date-row">
+    <div class="date-col">
+      <label class="field-label">日付</label>
+      <input type="date" class="field-input" id="dateInput">
+    </div>
+    <div class="date-col">
+      <label class="field-label">時間帯</label>
+      <select class="field-select" id="timeSelect"></select>
+    </div>
+  </div>
+
+  <!-- 卓カード（JS生成） -->
+  <div id="tablesContainer"></div>
+
+  <!-- 送信 -->
+  <button class="btn-submit" id="btnSubmit" onclick="handleSubmit()">スプレッドシートに記録する</button>
+  <div id="submitResult"></div>
+
+  <!-- 履歴 -->
+  <div id="historyContainer"></div>
+</div>
+
+<!-- 名前ピッカー -->
+<div class="picker-overlay" id="pickerOverlay" onclick="if(event.target===this)closePicker()">
+  <div class="picker-sheet">
+    <div class="picker-head">
+      <div class="picker-head-title" id="pickerTitle">名前を選択</div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="searchInput" placeholder="名前を入力して絞り込み…" oninput="filterMembers(this.value)">
+        <button class="search-clear" id="searchClear" onclick="clearSearch()">×</button>
+      </div>
+      <div class="picker-count" id="pickerCount"></div>
+    </div>
+    <div class="picker-list" id="pickerList"></div>
+    <div class="picker-footer">
+      <button class="btn-close" onclick="closePicker()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── データ ──────────────────────────────────────────
+const TIME_SLOTS = ["10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00"];
+const TABLE_NAMES = ["1番卓","2番卓","3番卓","4番卓"];
+const SEATS = ["東家","南家","西家","北家"];
+const RANK_LABELS = ["1位","2位","3位","4位"];
+const RANK_COLORS = ["#d4943a","#7a8a96","#b87040","#8a7898"];
+
+const ALL_MEMBERS = ["関麻衣","安田素子","松本和代","安部良子","藤原由記","藤原真由美","藤原一颯","上木美奈子","神坂恵","廣田佐栄子","関凱生","森佳人","松本陸希","入江実槻","潘悠斗","安東ひと美","安東理恵","安東遥峻","安東峻一","林勝明","外川和子","内田史恵","魚川ゆかり","渡辺綾子","安田航","藤井隆博","藤野桂一","森由紀英","入江弘毅","松村育子","柿本由美子","芝好綾子","木田千絵","山本紀子","片岡美智子","間下奈津子","間下恵理","田村嘉基","福永綾","小田垣美穂子","石井真由美","後藤一恵","薮下敦子","中院由美子","野村亜矢子","小島美佳","吉川京子","七牟礼絵美","七牟礼杏奈","七牟礼伶奈","田村尚子","石沢由奈","成影碧","成影智永","山田百利子","濱出翠","門永こと音","長倉由利子","竹内章代","小山正子","有川忍","池澤佳代","神坂げんき","田村将樹","桂井由佳子","北口英子","木戸口美和子","小野直子","大待尚子","田中喜子","山田和美","木下有紀子","藤田和子","野津美智","中山悦子","内波悦子","森田千鶴","森田湊斗","Lynch平山葉子","上村菜桜","豆谷咲","豆谷真一","弓﨑静子","藤原佳千","松本りか","松村和樹","本玉聡美","山本晃生","山本絵里加","山本晴愛","山本楓花","丸田妙子","橋爪ゆうた","濱田千里","川崎琥太郎","千葉弘子","矢野陽子","山中英津子","松本英子","森本映美","森本大智","坂井昌美","園田けい子","藤原洋美","佐向理恵","金谷弓子","佐下谷清子","鶴田典子","立松富美子","峯村しげ子","小川村子","上野弘枝","三矢節子","石崎晶子","石崎哲史","植北尚子","葛西靖子","井谷絵里","平野悦子","中村順子","小松直子","池本靖子","宮下みさこ","平井真也","平井涼葉","石川あけみ","五郎丸良子","今井紀子","上田素子","池澤高志","佐藤香世子","浅野博史","浅野晴子","浅野光太郎","小原優美子","栢野和子","今野玲子","五十嵐晶代","島崎若江","森田陽子","荒内えみ","穐本まり","徳増美紀","山本真紀子","能勢伊麻莉","横山美里","北川廉","置塩陽子","高井友理","山田益代","橋本美奈","板井永里子","続木よし代","吉田みゆき","納洋子","和田久美子","丸山貴子","丸山智衣花","板倉美保","山下智栄","山下蒼介","椎木望","荒木百合子","木村千夏","木村静香","鈴木桂","木下裕子","高井宗慶","黒川郁子","溝口悦子","大西凛","奥田和代","岡本千恵","余語由紀子","宮脇寮子","皆見真弓","中西光子","松木昌代","川上清香","前有香","雑賀真弓","萩本和美","岡本奈央","山下瑞穂","安達暁","板原あき子","青木登志子","小橋美月","小橋祐太","李玲子","松本八重子","阿部凛人","金山立樹","天野典子","石原ななみ","河合さよ","森南栄恵","磯貝幸子","渡邊昌子","寺野アヤ子","小林美紀","西本小百合","杉浦淳子","竹田美和","渡辺倫子","生田多恵子","辻英子","栃山貴彦","栃山弘樹","玉置友香","中澤久美子","阿部慶之","阿部澪莉","船引祐規子","上田弘子","三輪久美子","錦織規子","松本和子","三澤多加子","湯本幸代","田口貴子","須田智美","川崎千絃","石井千恵","西馬郁代","吉岡ルミ子","水尾智美","木下法子","渡邊浩子","田中智美","佐々木百合","永田智子","荒川和子","山崎恭子","竹田かをり","宮﨑由美子","秋定麻紀","安田より子","北橋真須美","窪園香織","為實尚子","信川利子","阪下孝子","阿部あゆみ","内山啓子","洲脇眞紀子","打本摩由","丸山盟子","若林美由紀","樽本正子","村野夏美","大和田典子","早崎道晴","一谷勇樹","浅田桂吾","木本あさみ","竹村美智華","河野知恵","北村公子","稲沢幸子","木村理恵子","斎藤一樹","隅田明子","早川玲子","山田澄子","泉朋子","三原善子","鶴川貴代美","石岡康子","安陵亜佐美","三谷恭子","長谷部佳代","林知代","古川純子","村井恵子","笠井幸子","松田加代子","松田律子","木脇令子"];
+
+// ── 状態 ──────────────────────────────────────────
+let gasUrl = localStorage.getItem('gasUrl') || '';
+let walkIns = [];
+let tables = initTables();
+let pickerTarget = null; // {ti, pi}
+let history = [];
+let scanningTable = null;
+
+function initTables() {
+  return TABLE_NAMES.map(() => ({
+    active: true,
+    players: SEATS.map(s => ({ seat: s, name: '', score: '' })),
+    scanPreview: null
+  }));
+}
+
+function allMembers() { return [...ALL_MEMBERS, ...walkIns]; }
+
+// ── 初期化 ─────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // 日付
+  const d = new Date();
+  document.getElementById('dateInput').value = d.toISOString().slice(0,10);
+  // 時間帯
+  const sel = document.getElementById('timeSelect');
+  TIME_SLOTS.forEach(t => {
+    const h = parseInt(t);
+    sel.innerHTML += `<option value="${t}">${t}〜${String(h+1).padStart(2,'0')}:00</option>`;
+  });
+  // GAS
+  if (gasUrl) {
+    document.getElementById('gasInput').value = gasUrl;
+    document.getElementById('gasOk').style.display = 'block';
+  }
+  renderTables();
+  updateSubmitBtn();
+});
+
+// ── GAS設定 ────────────────────────────────────────
+function toggleGas() {
+  document.getElementById('gasPanel').classList.toggle('open');
+}
+function saveGas() {
+  gasUrl = document.getElementById('gasInput').value.trim();
+  localStorage.setItem('gasUrl', gasUrl);
+  document.getElementById('gasOk').style.display = gasUrl ? 'block' : 'none';
+  document.getElementById('gasPanel').classList.remove('open');
+}
+
+// ── 飛び入り ───────────────────────────────────────
+function addWalkIn() {
+  const n = document.getElementById('walkinInput').value.trim();
+  if (n && !allMembers().includes(n)) { walkIns.push(n); renderWalkIns(); }
+  document.getElementById('walkinInput').value = '';
+}
+function removeWalkIn(name) {
+  walkIns = walkIns.filter(x => x !== name); renderWalkIns();
+}
+function renderWalkIns() {
+  document.getElementById('walkinTags').innerHTML = walkIns.map(n =>
+    `<span class="walkin-tag">${n}<button onclick="removeWalkIn('${n}')">×</button></span>`
+  ).join('');
+}
+
+// ── 卓レンダリング ─────────────────────────────────
+function renderTables() {
+  const c = document.getElementById('tablesContainer');
+  c.innerHTML = tables.map((t, ti) => renderTableCard(t, ti)).join('');
+}
+
+function renderTableCard(t, ti) {
+  const ranked = calcRanks(t.players);
+  const total = t.players.reduce((s,p) => s + (Number(p.score)||0), 0);
+  const allFilled = t.players.every(p => p.score !== '');
+  const hasScores = t.players.some(p => p.score !== '');
+
+  const cardClass = !t.active ? 'table-card skipped' : hasScores ? 'table-card has-scores' : 'table-card';
+  const toggleLabel = t.active ? '使用中' : 'スキップ';
+
+  let body = '';
+  if (t.active) {
+    const preview = t.scanPreview
+      ? `<div class="scan-preview"><img src="${t.scanPreview}" alt=""></div>` : '';
+
+    const seats = ranked.map((p, pi) => {
+      const rankColor = p.rank ? RANK_COLORS[p.rank-1] : '#c8b8a8';
+      const rankLabel = p.rank ? RANK_LABELS[p.rank-1] : '';
+      return `
+        <div class="seat-card">
+          <div class="seat-header">
+            <span class="seat-label">${p.seat}</span>
+            <span class="seat-rank" style="color:${rankColor}">${rankLabel}</span>
+          </div>
+          <button class="btn-name ${p.name?'selected':''}" onclick="openPicker(${ti},${pi})">${p.name||'名前を選択 ▾'}</button>
+          <input class="score-input ${p.score?'filled':''}" type="number" placeholder="25000"
+            value="${p.score}" oninput="updateScore(${ti},${pi},this.value)">
+        </div>`;
+    }).join('');
+
+    const totalHtml = allFilled
+      ? `<div class="total-check ${total===100000?'total-ok':'total-ng'}">合計 ${total.toLocaleString()}点${total!==100000?' ⚠ 100,000点になっていません':' ✓'}</div>`
+      : '';
+
+    body = `
+      <div class="table-body">
+        <input type="file" id="scanInput${ti}" accept="image/*" multiple style="display:none"
+          onchange="handleSingleScan(${ti}, this.files)">
+        <button class="btn-scan-single" onclick="document.getElementById('scanInput${ti}').click()" id="btnScan${ti}">
+          📷 この卓を撮影・選択
+        </button>
+        ${preview}
+        <div class="seats-grid">${seats}</div>
+        ${totalHtml}
+      </div>`;
+  }
+
+  return `
+    <div class="${cardClass}" id="tableCard${ti}">
+      <div class="table-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="table-name">🀄 ${TABLE_NAMES[ti]}</span>
+          ${hasScores && t.active ? '<span class="badge-done">✓ 入力済</span>' : ''}
+        </div>
+        <button class="btn-toggle" onclick="toggleTable(${ti})">${toggleLabel}</button>
+      </div>
+      ${body}
+    </div>`;
+}
+
+function toggleTable(ti) {
+  tables[ti].active = !tables[ti].active;
+  if (!tables[ti].active) {
+    tables[ti].players = SEATS.map(s => ({seat:s, name:'', score:''}));
+    tables[ti].scanPreview = null;
+  }
+  renderTables(); updateSubmitBtn();
+}
+
+function updateScore(ti, pi, val) {
+  tables[ti].players[pi].score = val;
+  updateSubmitBtn();
+  // 順位だけ再描画（軽量）
+  const ranked = calcRanks(tables[ti].players);
+  ranked.forEach((p, i) => {
+    const card = document.getElementById('tableCard'+ti);
+    if (!card) return;
+    const seatCards = card.querySelectorAll('.seat-card');
+    if (seatCards[i]) {
+      const rankEl = seatCards[i].querySelector('.seat-rank');
+      if (rankEl) {
+        rankEl.textContent = p.rank ? RANK_LABELS[p.rank-1] : '';
+        rankEl.style.color = p.rank ? RANK_COLORS[p.rank-1] : '#c8b8a8';
+      }
+      const inp = seatCards[i].querySelector('.score-input');
+      if (inp) inp.className = 'score-input' + (p.score ? ' filled' : '');
+    }
+  });
+  // 合計チェック更新
+  const allFilled = tables[ti].players.every(p => p.score !== '');
+  const total = tables[ti].players.reduce((s,p) => s+(Number(p.score)||0), 0);
+  const card = document.getElementById('tableCard'+ti);
+  if (card) {
+    let tc = card.querySelector('.total-check');
+    if (allFilled) {
+      if (!tc) { tc = document.createElement('div'); card.querySelector('.table-body').appendChild(tc); }
+      tc.className = 'total-check ' + (total===100000?'total-ok':'total-ng');
+      tc.textContent = `合計 ${total.toLocaleString()}点${total!==100000?' ⚠ 100,000点になっていません':' ✓'}`;
+    } else if (tc) tc.remove();
+  }
+}
+
+// ── 順位計算 ───────────────────────────────────────
+function calcRanks(players) {
+  if (!players.every(p => p.score !== '' && !isNaN(Number(p.score)))) return players.map(p => ({...p, rank:null}));
+  const sorted = [...players].map((p,i)=>({...p,i})).sort((a,b)=>Number(b.score)-Number(a.score));
+  const rankArr = Array(4).fill(null);
+  sorted.forEach((p,ri) => { rankArr[p.i] = ri+1; });
+  return players.map((p,i) => ({...p, rank:rankArr[i]}));
+}
+
+// ── AI スキャン ────────────────────────────────────
+async function toBase64(file) {
+  return new Promise((res,rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+async function scanImage(file) {
+  const base64 = await toBase64(file);
+  const mediaType = file.type || 'image/jpeg';
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 300,
+      messages: [{
+        role: 'user',
+        content: [
+          { type:'image', source:{ type:'base64', media_type:mediaType, data:base64 } },
+          { type:'text', text:`This is a mahjong automatic table score display (shot from East player's side).
+
+Read the following:
+1. Table number: If a circled number like ①②③④ appears in the image, return that as an integer 1-4. Otherwise return null.
+2. Four players scores - white large numbers only, ignore blue +/- small numbers:
+   - Bottom (biggest number on screen) = East
+   - Right = South
+   - Top = West
+   - Left = North
+
+Reply ONLY with valid JSON, no explanation, no markdown:
+{"table": null, "east": 0, "south": 0, "west": 0, "north": 0}
+
+Replace the 0s with the actual numbers from the image.` }
+        ]
+      }]
+    })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  const text = data.content?.find(c=>c.type==='text')?.text || '';
+  const clean = text.replace(/```json|```/g,'').trim();
+  return JSON.parse(clean);
+}
+
+function applyScores(ti, parsed, previewUrl) {
+  const map = { '東家':String(parsed.east), '南家':String(parsed.south), '西家':String(parsed.west), '北家':String(parsed.north) };
+  tables[ti].active = true;
+  tables[ti].scanPreview = previewUrl;
+  tables[ti].players = tables[ti].players.map(p => ({...p, score: map[p.seat] ?? p.score}));
+}
+
+// 個別スキャン（複数枚対応）
+async function handleSingleScan(ti, files) {
+  if (!files || files.length === 0) return;
+  const btn = document.getElementById('btnScan'+ti);
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinning">⏳</span> 読み取り中...'; }
+
+  try {
+    // 複数ファイルの場合は最後のファイルを使用（または卓番号で振り分け）
+    for (const file of Array.from(files)) {
+      const previewUrl = URL.createObjectURL(file);
+      const parsed = await scanImage(file);
+      let targetTi = ti;
+      if (parsed.table && parsed.table >= 1 && parsed.table <= 4) {
+        targetTi = parsed.table - 1;
+      }
+      applyScores(targetTi, parsed, previewUrl);
+    }
+    renderTables();
+    updateSubmitBtn();
+  } catch(e) {
+    alert('読み取り失敗: ' + e.message);
+    renderTables();
+  }
+}
+
+// まとめてスキャン
+async function handleAutoScan(files) {
+  if (!files || files.length === 0) return;
+  const btn = document.getElementById('btnAutoScan');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinning">⏳</span> AI読み取り中...';
+  document.getElementById('scanMsg').textContent = '';
+
+  let done = 0, assigned = 0;
+  const unassigned = [];
+
+  for (const file of Array.from(files)) {
+    try {
+      const previewUrl = URL.createObjectURL(file);
+      const parsed = await scanImage(file);
+      if (parsed.table && parsed.table >= 1 && parsed.table <= 4) {
+        applyScores(parsed.table - 1, parsed, previewUrl);
+        assigned++;
+      } else {
+        unassigned.push({ parsed, previewUrl });
+      }
+      done++;
+    } catch(e) { console.warn(e); }
+  }
+
+  // 番号なしは空き卓に順番にセット
+  let slot = 0;
+  for (const { parsed, previewUrl } of unassigned) {
+    while (slot < 4 && tables[slot].players.some(p=>p.score!=='')) slot++;
+    if (slot < 4) { applyScores(slot, parsed, previewUrl); slot++; }
+  }
+
+  renderTables();
+  updateSubmitBtn();
+  btn.disabled = false;
+  btn.innerHTML = '📂 写真を選択（複数可）';
+  const msg = `✓ ${done}枚読み取り完了${assigned>0?`（${assigned}枚は卓番号自動認識）`:''}`;
+  document.getElementById('scanMsg').textContent = msg;
+  setTimeout(() => { document.getElementById('scanMsg').textContent = ''; }, 5000);
+}
+
+// ── 名前ピッカー ───────────────────────────────────
+function openPicker(ti, pi) {
+  pickerTarget = { ti, pi };
+  document.getElementById('pickerTitle').textContent = `${SEATS[pi]}の名前を選択`;
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchClear').style.display = 'none';
+  document.getElementById('pickerOverlay').classList.add('open');
+  filterMembers('');
+  setTimeout(() => document.getElementById('searchInput').focus(), 100);
+}
+
+function closePicker() {
+  document.getElementById('pickerOverlay').classList.remove('open');
+  pickerTarget = null;
+}
+
+function selectName(name) {
+  if (!pickerTarget) return;
+  const { ti, pi } = pickerTarget;
+  tables[ti].players[pi].name = name;
+  closePicker();
+  renderTables();
+  updateSubmitBtn();
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchClear').style.display = 'none';
+  filterMembers('');
+}
+
+function filterMembers(q) {
+  const query = q.trim();
+  document.getElementById('searchClear').style.display = query ? 'block' : 'none';
+  const all = allMembers();
+  const filtered = query ? all.filter(n => n.includes(query)) : all;
+  document.getElementById('pickerCount').textContent = `${filtered.length}名表示中（全${all.length}名）`;
+
+  let html = '';
+  if (walkIns.length > 0 && !query) {
+    html += `<div class="picker-section-label">✋ 飛び入り参加</div>`;
+    html += `<div class="name-grid">${walkIns.map(n=>`<button class="btn-member walkin" onclick="selectName('${n}')">${n}</button>`).join('')}</div>`;
+    html += `<div class="picker-section-label" style="color:#8a6040;">会員リスト</div>`;
+  }
+  if (filtered.length === 0) {
+    html += `<div class="picker-empty">「${query}」に一致する会員が見つかりません</div>`;
+  } else {
+    const members = query ? filtered : filtered.filter(n => !walkIns.includes(n));
+    html += `<div class="name-grid">${members.map(n=>`<button class="btn-member" onclick="selectName('${n}')">${n}</button>`).join('')}</div>`;
+  }
+  document.getElementById('pickerList').innerHTML = html;
+}
+
+// ── バリデーション・送信 ────────────────────────────
+function isAllValid() {
+  const active = tables.filter(t => t.active);
+  if (active.length === 0) return false;
+  return tables.every(t => !t.active || t.players.every(p => p.name.trim() && p.score !== '' && !isNaN(Number(p.score))));
+}
+
+function updateSubmitBtn() {
+  const btn = document.getElementById('btnSubmit');
+  const time = document.getElementById('timeSelect').value;
+  if (isAllValid()) {
+    btn.className = 'btn-submit ready';
+    btn.textContent = `${time} の結果を記録する`;
+  } else {
+    btn.className = 'btn-submit';
+    btn.textContent = 'スプレッドシートに記録する';
+  }
+}
+
+async function handleSubmit() {
+  if (!isAllValid()) return;
+  if (!gasUrl) { toggleGas(); alert('GAS URLを設定してください'); return; }
+
+  const btn = document.getElementById('btnSubmit');
+  btn.textContent = '送信中...';
+  btn.className = 'btn-submit';
+
+  const date = document.getElementById('dateInput').value;
+  const time = document.getElementById('timeSelect').value;
+  const rows = [];
+  tables.forEach((t, ti) => {
+    if (!t.active) return;
+    calcRanks(t.players).forEach(p => {
+      rows.push({ date, time, table:TABLE_NAMES[ti], seat:p.seat, name:p.name, score:p.score, rank:p.rank });
+    });
+  });
+
+  try {
+    await fetch(gasUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify({rows}) });
+    document.getElementById('submitResult').innerHTML = '<div class="result-ok">✓ 記録しました！</div>';
+    // 履歴追加
+    const snap = tables.filter(t=>t.active).map((t,i) => ({
+      label: TABLE_NAMES[tables.indexOf(t)],
+      ranked: calcRanks(t.players)
+    }));
+    history.unshift({ date, time, snap });
+    if (history.length > 5) history.pop();
+    renderHistory();
+    tables = initTables();
+    renderTables();
+    updateSubmitBtn();
+  } catch(e) {
+    document.getElementById('submitResult').innerHTML = '<div class="result-err">⚠ 送信できませんでした</div>';
+    updateSubmitBtn();
+  }
+}
+
+function renderHistory() {
+  if (history.length === 0) return;
+  let html = '<div class="history-title">── 送信済み ──</div>';
+  history.forEach(h => {
+    const tables = h.snap.map(t => `
+      <div class="history-table">
+        <div class="history-table-name">${t.label}</div>
+        ${[...t.ranked].sort((a,b)=>a.rank-b.rank).map((p,pi)=>`
+          <div class="history-row">
+            <span style="color:${RANK_COLORS[pi]}">${RANK_LABELS[pi]} ${p.name}</span>
+            <span style="color:#8a6040">${Number(p.score).toLocaleString()}</span>
+          </div>`).join('')}
+      </div>`).join('');
+    html += `<div class="history-card"><div class="history-date">${h.date} ${h.time}〜</div><div class="history-grid">${tables}</div></div>`;
+  });
+  document.getElementById('historyContainer').innerHTML = html;
+}
+
+// 時間帯変更で送信ボタン更新
+document.addEventListener('change', e => { if(e.target.id==='timeSelect') updateSubmitBtn(); });
+</script>
+</body>
+</html>
